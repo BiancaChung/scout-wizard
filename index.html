@@ -62,6 +62,10 @@
   #undo:disabled { opacity:.35; }
   #testBanner { margin-top:8px; padding:7px 10px; border-radius:8px; background:var(--ink); color:#fff; font-size:13px; font-weight:600; text-align:center; }
   #testBanner[hidden] { display:none; }
+  #oldBanner { display:flex; gap:10px; align-items:flex-start; margin-top:8px; padding:8px 10px; border-radius:8px; border:1.5px solid var(--ink); background:var(--card); font-size:13px; line-height:1.45; }
+  #oldBanner[hidden] { display:none; }
+  #oldBanner span { flex:1; }
+  #oldBanner button { flex:none; font-weight:600; }
   .since.soon b { color:var(--warn); }
   #trial { margin-bottom:16px; }
   #trial[hidden] { display:none; }
@@ -214,6 +218,7 @@
   </div>
   <div class="lastrow"><div id="last"></div><button id="undo" data-t="undo"></button></div>
   <div id="testBanner" data-t="testBanner" hidden></div>
+  <div id="oldBanner" hidden><span id="oldText"></span><button id="oldOk" class="link"></button></div>
 </header>
 
 <main>
@@ -250,6 +255,7 @@
         <button class="btn ghost" id="exportBtn" data-t="exportAll"></button>
       </div>
       <div class="actions" style="margin-top:0"><button class="btn ghost" id="clearBtn" data-t="clear"></button></div>
+      <div class="actions" style="margin-top:0"><button class="btn ghost" id="restoreBtn" hidden></button></div>
       <div id="log"></div>
     </div>
   </details>
@@ -280,7 +286,7 @@
 <div id="scrim" hidden></div>
 <div id="sheet" hidden role="dialog" aria-labelledby="sheetTitle">
   <div class="shead"><b id="sheetTitle" data-t="sheetTitle"></b><button id="sheetDone" class="btn primary" data-t="doneBtn"></button></div>
-  <label class="slabel"><span data-t="pid"></span><div class="stepper"><button id="pidDown" aria-label="-">−</button><input type="text" id="pid" value="P01" autocomplete="off"><button id="pidUp" aria-label="+">+</button></div></label>
+  <label class="slabel"><span data-t="pid"></span><div class="stepper"><button id="pidDown" aria-label="-">−</button><input type="text" id="pid" value="TEST" autocomplete="off" autocapitalize="characters"><button id="pidUp" aria-label="+">+</button></div></label>
   <div class="slabel" data-t="phase"></div>
   <div class="chips" id="phaseChips"></div>
   <label class="slabel"><span data-t="phaseCustom"></span><input type="text" id="phase" value="static-1" autocomplete="off"></label>
@@ -297,7 +303,7 @@ const I18N = {
     shuffling:'洗牌中…', shuffle:'重新洗牌', ok:'✓ 對', ng:'✗ 錯', prev:'‹ 上一題', skip:'略過 ›', play:'▶ 播放', replay:'▶ 再播一次', done:'這一段做完了',
     trialHead:p => '題組 · ' + p, trialNo:(i, n) => `第 ${i}/${n} 題`, score:(c, a) => `已答 ${a} 題，對 ${c} 題`, cueYes:'含預告音', cueNo:'不含預告音', pairGap:'兩則間隔 0.5 秒',
     ask:{ 'static-1':'問：「你覺得前方發生了什麼事？」', 'static-2':'問：方向是左、中、右？按他說的方向', 'static-4':'問：「是提示，還是真實的聲音？」按他說的', 'static-5':'他說「到」時按「到！」，再按他說的方向', 'static-6':'請他依序說出兩則的狀況和方向' },
-    setTitle:'設定', setFresh:p => p + '：題組從第 1 題開始', setResume:(p, i, n) => p + '：接續上次進度（第 ' + i + '/' + n + ' 題）', testTrialAsk:'測試模式還開著：這題不會寫進紀錄。\n\n按「確定」＝關掉測試模式再播（正式記錄）\n按「取消」＝照樣用測試模式播', playFirst:'先按 ▶ 播放', whoSwitch:'換人／換段落', audioBlocked:'⚠ 聲音被系統暫停：再按一次；還是沒聲音 → 關掉側邊靜音鍵、重新整理頁面', earTest:'左右耳測試', earTestSub:'先左耳、再右耳各「嗶」一聲，不會記錄。兩耳聽起來一樣 → 檢查手機的「單聲道音訊」或耳機的空間音訊', earPlay:'▶ 左耳／右耳', earL:'左耳…', earR:'右耳…', testMode:'測試模式', testModeSub:'試播、確認左右聲道用，不會寫進紀錄', rampLong:'機車聲漸強', rampSub:'預設關閉（12/10 回饋：不用大小聲機制）', langLabel:'語言 Language',
+    setTitle:'設定', testAutoOff:p => '已自動關掉測試模式：' + p + ' 會正式記錄', oldData:(n, by, where) => '這支手機有 ' + n + ' 筆舊紀錄（' + by + '）' + (where ? '，上次停在 ' + where : '') + '。正式開始前請到「受試者與紀錄」按「清除紀錄」。', oldDataOk:'知道了', restoreBtn:n => '下載清除前的備份（' + n + ' 筆）', setFresh:p => p + '：題組從第 1 題開始', setResume:(p, i, n) => p + '：接續上次進度（第 ' + i + '/' + n + ' 題）', testTrialAsk:'測試模式還開著：這題不會寫進紀錄。\n\n按「確定」＝關掉測試模式再播（正式記錄）\n按「取消」＝照樣用測試模式播', playFirst:'先按 ▶ 播放', whoSwitch:'換人／換段落', audioBlocked:'⚠ 聲音被系統暫停：再按一次；還是沒聲音 → 關掉側邊靜音鍵、重新整理頁面', earTest:'左右耳測試', earTestSub:'先左耳、再右耳各「嗶」一聲，不會記錄。兩耳聽起來一樣 → 檢查手機的「單聲道音訊」或耳機的空間音訊', earPlay:'▶ 左耳／右耳', earL:'左耳…', earR:'右耳…', testMode:'測試模式', testModeSub:'試播、確認左右聲道用，不會寫進紀錄', rampLong:'機車聲漸強', rampSub:'預設關閉（12/10 回饋：不用大小聲機制）', langLabel:'語言 Language',
     phases:{ 'static-1':'靜態 1 直覺', 'static-2':'靜態 2 方位', 'static-3':'靜態 3 說明', 'static-4':'靜態 4 預告音', 'static-5':'靜態 5 移動物', 'static-6':'靜態 6 連續', 'static-7':'靜態 7 觸覺', 'dynamic-1':'動態 1 時間感', 'dynamic-2':'動態 2 對照', 'dynamic-3':'動態 3 Scout' }, voided:'（作廢）', ready:'按任一按鈕開始（第一次按會解鎖聲音）',
     preview:'預聽', previewSub:'叮 0.3 秒 → 停 0.3 秒 → 擬音',
     complex:'前方狀況複雜', complexSub:'交給陪跑員', fail:'裝置失效', failSub:'下降掃頻音', mark:'標記', markSub:'不出聲',
@@ -319,7 +325,7 @@ const I18N = {
     shuffling:'Shuffling…', shuffle:'Reshuffle', ok:'✓ Right', ng:'✗ Wrong', prev:'‹ Back', skip:'Skip ›', play:'▶ Play', replay:'▶ Replay', done:'This phase is done',
     trialHead:p => 'Trials · ' + p, trialNo:(i, n) => `Trial ${i}/${n}`, score:(c, a) => `${c} right of ${a} answered`, cueYes:'with cue', cueNo:'no cue', pairGap:'0.5 s apart',
     ask:{ 'static-1':'Ask: “What do you think is happening ahead?”', 'static-2':'Ask: left, center or right? Tap what they say', 'static-4':'Ask: “Is it a cue or a real sound?” Tap what they say', 'static-5':'Tap “Now!” when they say it, then the direction they say', 'static-6':'They name both sounds and directions in order' },
-    setTitle:'Settings', setFresh:p => p + ': trial set starts at 1', setResume:(p, i, n) => p + ': resuming (trial ' + i + '/' + n + ')', testTrialAsk:'Test mode is still on: this trial will not be logged.\n\nOK = turn test mode off and play (logged)\nCancel = play in test mode anyway', playFirst:'Play first', whoSwitch:'Switch', audioBlocked:'⚠ Audio paused by the system: tap again; still silent → turn off the silent switch and reload', earTest:'Left/right ear check', earTestSub:'One beep in the left ear, then one in the right. Not logged. If both ears sound the same, check the phone’s Mono Audio or the earphones’ spatial audio', earPlay:'▶ Left / right', earL:'Left…', earR:'Right…', testMode:'Test mode', testModeSub:'For sound and left/right checks; nothing is logged', rampLong:'Scooter volume ramp', rampSub:'Off by default (12/10 feedback: no loudness cue)', langLabel:'Language 語言',
+    setTitle:'Settings', testAutoOff:p => 'Test mode turned off: ' + p + ' is logged for real', oldData:(n, by, where) => 'This phone has ' + n + ' old entries (' + by + ')' + (where ? '; last stopped at ' + where : '') + '. Before the session, open Participant & log → Clear log.', oldDataOk:'OK', restoreBtn:n => 'Download the backup from before clearing (' + n + ')', setFresh:p => p + ': trial set starts at 1', setResume:(p, i, n) => p + ': resuming (trial ' + i + '/' + n + ')', testTrialAsk:'Test mode is still on: this trial will not be logged.\n\nOK = turn test mode off and play (logged)\nCancel = play in test mode anyway', playFirst:'Play first', whoSwitch:'Switch', audioBlocked:'⚠ Audio paused by the system: tap again; still silent → turn off the silent switch and reload', earTest:'Left/right ear check', earTestSub:'One beep in the left ear, then one in the right. Not logged. If both ears sound the same, check the phone’s Mono Audio or the earphones’ spatial audio', earPlay:'▶ Left / right', earL:'Left…', earR:'Right…', testMode:'Test mode', testModeSub:'For sound and left/right checks; nothing is logged', rampLong:'Scooter volume ramp', rampSub:'Off by default (12/10 feedback: no loudness cue)', langLabel:'Language 語言',
     phases:{ 'static-1':'Static 1 intuition', 'static-2':'Static 2 direction', 'static-3':'Static 3 teach', 'static-4':'Static 4 cue', 'static-5':'Static 5 moving', 'static-6':'Static 6 double', 'static-7':'Static 7 haptic', 'dynamic-1':'Run 1 timing', 'dynamic-2':'Run 2 control', 'dynamic-3':'Run 3 Scout' }, voided:' (void)', ready:'Tap any button to start (first tap unlocks audio)',
     preview:'Preview sounds', previewSub:'0.3 s cue → 0.3 s gap → sound',
     complex:'Complex ahead', complexSub:'Hand to guide', fail:'Device failure', failSub:'Falling sweep', mark:'Mark', markSub:'Silent',
@@ -543,18 +549,22 @@ function renderLog() {
 }
 try { log = JSON.parse(localStorage.getItem('scoutLog') || '[]'); } catch (e) {}
 
-function exportCsv(only) {
-  const rows = only ? log.filter(r => r.participant === only) : log;
+function exportCsv(only, rowsIn, tag) {
+  const rows = rowsIn || (only ? log.filter(r => r.participant === only) : log);
   const head = 'time_ms,clock,participant,phase,kind,dir,cue,ramp,timestamp,void,trial,correct,answer,arrive_err_ms';
   const q = x => /[",\n]/.test(String(x)) ? '"' + String(x).replace(/"/g, '""') + '"' : x;
   const csv = [head].concat(rows.map(r => [r.time_ms, r.clock, r.participant, r.phase, r.kind, r.dir, r.cue, r.ramp, r.timestamp || '', r.void ? 1 : 0, r.trial || '', r.correct == null ? '' : r.correct, r.answer || '', r.arrive_err_ms == null ? '' : r.arrive_err_ms].map(q).join(','))).join('\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv' }));
   const d = localIso(new Date()), stamp = d.slice(0, 10).replace(/-/g, '') + '-' + d.slice(11, 16).replace(':', '');
-  a.download = `scout-log-${(only || 'all').replace(/[^\w-]/g, '')}-${stamp}.csv`; a.click();
+  a.download = `scout-log-${(tag || only || 'all').replace(/[^\w-]/g, '')}-${stamp}.csv`; a.click();
 }
 $('exportBtn').onclick = () => exportCsv(null);
 $('exportOne').onclick = () => exportCsv(v('pid'));
-$('clearBtn').onclick = () => { if (!window.confirm(T().confirmClear)) return; if (log.length) exportCsv(null); log = []; renderLog(); updateStats(); try { localStorage.removeItem('scoutSets'); } catch (e) {} tPhase = ''; buildTrials(false, true); };
+function loadCleared() { try { return JSON.parse(localStorage.getItem('scoutCleared') || '[]') || []; } catch (e) { return []; } }
+function renderRestore() { const c = loadCleared(), n = c.reduce((a, x) => a + (x.log || []).length, 0); $('restoreBtn').hidden = !n; $('restoreBtn').textContent = T().restoreBtn(n); }
+$('restoreBtn').onclick = () => { const rows = loadCleared().flatMap(x => x.log || []); if (rows.length) exportCsv(null, rows, 'backup'); };
+$('clearBtn').onclick = () => { if (!window.confirm(T().confirmClear)) return; if (log.length) { try { const c = loadCleared(); c.push({ at:localIso(new Date()), log, sets:loadSets() }); localStorage.setItem('scoutCleared', JSON.stringify(c.slice(-5))); } catch (e) {} exportCsv(null); }
+  setTimeout(renderRestore, 0); $('oldBanner').hidden = true; log = []; renderLog(); updateStats(); try { localStorage.removeItem('scoutSets'); } catch (e) {} tPhase = ''; buildTrials(false, true); };
 
 // audio file slots
 const slots = $('slots');
@@ -606,7 +616,7 @@ function applyLang() {
   });
   $('lang').querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.l === lang); b.setAttribute('aria-pressed', b.dataset.l === lang); });
   SLOT_LIST.forEach(([id]) => renderSlot(id));
-  renderLog(); updateAudioStat(); showLast(false); renderChips(); updateStats(); updateWho(); if (tPhase) renderTrial();
+  renderLog(); updateAudioStat(); showLast(false); renderChips(); updateStats(); updateWho(); if ($('restoreBtn')) renderRestore(); if (tPhase) renderTrial();
 }
 $('undo').onclick = () => {
   let r = null; for (let i = log.length - 1; i >= 0; i--) if (!log[i].void) { log[i].void = 1; r = log[i]; break; }
@@ -650,13 +660,14 @@ function loadSets() { try { return JSON.parse(localStorage.getItem('scoutSets') 
 let tPid = '';
 function buildTrials(force, notify) {
   const ph = v('phase'), pid = v('pid');
+  if (notify && pid !== tPid && testOn && !/^test/i.test(pid)) { testBtn.click(); const el = $('last'); el.textContent = T().testAutoOff(pid); el.classList.add('fresh'); notify = pid === tPid ? notify : 'quiet'; }
   if (!SETS[ph]) { trials = []; tPhase = ''; tPid = pid; $('trial').hidden = true; syncFree(); return; }
   if (force || ph !== tPhase || pid !== tPid) {
     const saved = loadSets()[pid + '|' + ph];
     const resume = !force && saved && Array.isArray(saved.trials) && saved.trials.length;
     if (resume) { trials = saved.trials; tIdx = saved.idx; } else { trials = SETS[ph](); tIdx = 0; }
     tPhase = ph; tPid = pid; saveTrials();
-    if (notify) { const el = $('last'); el.textContent = resume ? T().setResume(pid, Math.min(tIdx + 1, trials.length), trials.length) : T().setFresh(pid); el.classList.add('fresh'); }
+    if (notify && notify !== 'quiet') { const el = $('last'); el.textContent = resume ? T().setResume(pid, Math.min(tIdx + 1, trials.length), trials.length) : T().setFresh(pid); el.classList.add('fresh'); }
     $('trial').hidden = false; if (!resume && notify) { renderTrial(); shuffleAnim(); return; }
   }
   $('trial').hidden = false; renderTrial();
@@ -765,6 +776,18 @@ $('lang').onclick = e => { const l = e.target.closest('button') && e.target.clos
 updateWho();
 applyLang();
 buildTrials(false);
+// (3) on open: tell the wizard this phone already holds data (practice runs, earlier sessions)
+function showOldData() {
+  const live = log.filter(r => !r.void); if (!live.length) { $('oldBanner').hidden = true; return; }
+  const by = {}; live.forEach(r => { by[r.participant] = (by[r.participant] || 0) + 1; });
+  const t = T(), byTxt = Object.entries(by).map(([k, n]) => k + ' ' + n).join(lang === 'zh' ? '、' : ', ');
+  let where = ''; const ph = v('phase');
+  if (trials.length && tPhase) where = `${v('pid')} ${t.phases[ph] || ph} ` + (lang === 'zh' ? `第 ${Math.min(tIdx + 1, trials.length)}/${trials.length} 題` : `trial ${Math.min(tIdx + 1, trials.length)}/${trials.length}`);
+  else where = `${v('pid')} ${t.phases[ph] || ph}`;
+  $('oldText').textContent = t.oldData(live.length, byTxt, where); $('oldOk').textContent = t.oldDataOk; $('oldBanner').hidden = false;
+}
+$('oldOk').onclick = () => { $('oldBanner').hidden = true; };
+showOldData();
 </script>
 
 <script>
