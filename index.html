@@ -61,11 +61,18 @@
   #trial { margin-bottom:16px; }
   #trial[hidden] { display:none; }
   .link { background:none; height:32px; padding:0 4px; font-size:13px; color:var(--sub); text-decoration:underline; text-underline-offset:3px; }
-  @keyframes shuf { 0% { transform:translateX(0) rotate(0) } 20% { transform:translateX(-10px) rotate(-1.5deg) } 40% { transform:translateX(9px) rotate(1.2deg) } 60% { transform:translateX(-7px) rotate(-.8deg) } 80% { transform:translateX(5px) rotate(.5deg) } 100% { transform:translateX(0) rotate(0) } }
-  @keyframes land { 0% { transform:scale(.97) } 60% { transform:scale(1.015) } 100% { transform:scale(1) } }
-  .tcard.shuffling { animation:shuf .5s ease-in-out; }
-  .tcard.shuffling .tq b { opacity:.55; }
-  .tcard.landed { animation:land .25s ease-out; }
+  @keyframes deal { 0% { transform:translateX(0) rotate(0); opacity:1 } 45% { transform:translateX(-115%) rotate(-7deg); opacity:0 } 55% { transform:translateX(115%) rotate(7deg); opacity:0 } 100% { transform:translateX(0) rotate(0); opacity:1 } }
+  @keyframes land { 0% { transform:scale(.94) } 55% { transform:scale(1.03) } 100% { transform:scale(1) } }
+  #trial { position:relative; }
+  #trial .deck { position:relative; }
+  #trial.dealing .deck::before, #trial.dealing .deck::after { content:""; position:absolute; inset:0; border:1.5px solid var(--ink); border-radius:var(--r); background:var(--card); }
+  #trial.dealing .deck::before { transform:translate(6px,6px) rotate(1.5deg); opacity:.5; }
+  #trial.dealing .deck::after { transform:translate(-5px,4px) rotate(-1.2deg); opacity:.35; }
+  #trial.dealing { overflow:hidden; overflow:clip; padding:0 2px 8px; margin-left:-2px; margin-right:-2px; }
+  .tcard { position:relative; z-index:1; }
+  .tcard.shuffling { animation:deal .22s ease-in-out 4; }
+  .tcard.landed { animation:land .32s ease-out; }
+  #trial.dealing .tq b { color:var(--sub); }
   #shuffle.flash { color:var(--ink); }
   .tcard { background:var(--card); border:1.5px solid var(--ink); border-radius:var(--r); padding:12px; }
   .tq { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; }
@@ -206,7 +213,7 @@
 <main>
   <section id="trial" hidden>
     <div class="sect"><h2 id="trialHead"></h2><button id="shuffle" class="link" data-t="shuffle"></button></div>
-    <div class="tcard">
+    <div class="deck"><div class="tcard">
       <div class="tq"><span id="tNo"></span><b id="tWhat"></b><small id="tMeta"></small></div>
       <div class="tbtns">
         <button id="tPlay" class="tplay"></button>
@@ -214,7 +221,7 @@
       </div>
       <div class="tans" id="tAns"></div>
       <div class="tfoot"><button id="tPrev" class="link" data-t="prev"></button><span id="tScore"></span><button id="tSkip" class="link" data-t="skip"></button></div>
-    </div>
+    </div></div>
   </section>
 
   <button id="freeToggle" class="freebar" hidden></button>
@@ -686,15 +693,23 @@ $('tSkip').onclick = () => { tIdx++; saveTrials(); renderTrial(); };
 $('tPrev').onclick = () => { if (tIdx > 0) { tIdx--; saveTrials(); renderTrial(); } };
 function shuffleAnim() {
   const card = document.querySelector('.tcard'), what = $('tWhat'), no = $('tNo');
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { renderTrial(); return; }
-  card.classList.remove('shuffling'); void card.offsetWidth; card.classList.add('shuffling');
-  const pool = trials.length ? trials : [];
-  let k = 0; const timer = setInterval(() => {
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const pool = trials.slice(), ROUNDS = 4, STEP = 220;
+  $('trial').classList.add('dealing');
+  if (!still) { card.classList.remove('shuffling'); void card.offsetWidth; card.classList.add('shuffling'); }
+  let k = 0;
+  const tick = () => {
     const tr = pool[Math.floor(Math.random() * pool.length)];
     if (tr) what.textContent = tr.items.map(itemText).join('  +  ');
     no.textContent = T().shuffling;
-    if (++k >= 9) { clearInterval(timer); card.classList.remove('shuffling'); renderTrial(); card.classList.add('landed'); setTimeout(() => card.classList.remove('landed'), 260); }
-  }, 55);
+    if (++k < ROUNDS) return;
+    clearInterval(timer);
+    setTimeout(() => {
+      card.classList.remove('shuffling'); $('trial').classList.remove('dealing'); renderTrial();
+      if (!still) { card.classList.add('landed'); setTimeout(() => card.classList.remove('landed'), 320); }
+    }, STEP / 2);
+  };
+  setTimeout(tick, STEP / 2); const timer = setInterval(tick, STEP);
 }
 $('shuffle').onclick = () => { if (trials.some(x => x.played) && !window.confirm(T().shuffle + '?')) return; buildTrials(true); saveTrials(); shuffleAnim(); flash($('shuffle')); };
 $('phase').addEventListener('input', () => buildTrials(false));
